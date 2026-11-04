@@ -23,8 +23,8 @@ jobs:
 
       - name: Install and Build for Surge
         run: |
-          npm ci
-          npx vite build --base=/
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          npm run build -- --base=/
           cp dist/index.html dist/200.html
 
       - name: Deploy to Surge
