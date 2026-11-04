@@ -1,5 +1,7 @@
 # Blog Application
 
+[![Live Demo](https://img.shields.io/badge/demo-surge-purple?style=flat-square)](https://kanishk-blogs.surge.sh)
+
 A modern, production-ready blog platform featuring a robust Flask REST API backend and a high-performance React + TypeScript frontend. Designed with a sleek, minimalist aesthetic inspired by 404media, featuring a custom violet theme and focusing on readability.
 
 ![Blog Application Screenshot](https://via.placeholder.com/800x450?text=Blog+Application+Preview)
