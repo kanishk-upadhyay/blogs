@@ -36,9 +36,10 @@ type CreatePostPayload = {
 type UpdatePostPayload = Partial<CreatePostPayload>;
 
 const rawBase = import.meta.env.VITE_API_BASE;
-// Disallow dummy placeholder domain from breaking requests
 const API_BASE =
-  rawBase && !rawBase.includes("env.pythonanywhere.com") ? rawBase : null;
+  typeof rawBase === "string" && rawBase.trim().length > 0
+    ? rawBase.trim()
+    : null;
 
 // ============================================================================
 // Local Storage / Offline Mock Store
@@ -196,43 +197,53 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error("No backend configured");
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-    ...init,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-  let data: any = null;
-  const isJson =
-    res.headers.get("content-type")?.includes("application/json") ?? false;
-  if (isJson) {
-    try {
-      data = await res.json();
-    } catch {
-      // ignore parse errors
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      credentials: "include",
+      signal: init?.signal ?? controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+      ...init,
+    });
+    clearTimeout(timeoutId);
+
+    let data: any = null;
+    const isJson =
+      res.headers.get("content-type")?.includes("application/json") ?? false;
+    if (isJson) {
+      try {
+        data = await res.json();
+      } catch {
+        // ignore parse errors
+      }
+    } else {
+      try {
+        data = await res.text();
+      } catch {
+        // ignore parse errors
+      }
     }
-  } else {
-    try {
-      data = await res.text();
-    } catch {
-      // ignore parse errors
+
+    if (!res.ok) {
+      const message =
+        typeof data === "string"
+          ? data
+          : data?.message ||
+            data?.error ||
+            `Request failed (${res.status} ${res.statusText})`;
+      throw new Error(message);
     }
-  }
 
-  if (!res.ok) {
-    const message =
-      typeof data === "string"
-        ? data
-        : data?.message ||
-          data?.error ||
-          `Request failed (${res.status} ${res.statusText})`;
-    throw new Error(message);
+    return data as T;
+  } catch (err) {
+    clearTimeout(timeoutId);
+    throw err;
   }
-
-  return data as T;
 }
 
 // ============================================================================
