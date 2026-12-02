@@ -12,7 +12,7 @@ class User(UserMixin, db.Model):
     Fields:
     - id: Primary key
     - username: Unique username for login
-    - password_hash: Bcrypt hashed password
+    - password_hash: Werkzeug hashed password
     - is_active: Account status flag
     - created_at: Account creation timestamp
     """
